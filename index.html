@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>임장노트</title>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=DM+Mono:wght@400;500&family=Pretendard:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F2ED;
+    --surface: #FDFBF8;
+    --surface2: #EFE9E0;
+    --ink: #1A1714;
+    --ink2: #5C5650;
+    --ink3: #9A9490;
+    --accent: #C4622D;
+    --accent2: #E8A87C;
+    --pass: #3D7A5E;
+    --fail: #B84040;
+    --warn: #C4622D;
+    --border: #DDD6CB;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(26,23,20,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Pretendard', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--bg);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent2); }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .sync-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-family: 'Pretendard', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.2s;
+  }
+  .sync-btn:hover { opacity: 0.85; }
+  .sync-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink3);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── NAV TABS ── */
+  .tabs {
+    display: flex;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--surface);
+  }
+
+  /* ── MAIN ── */
+  main { padding: 16px; max-width: 600px; margin: 0 auto; }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .btn-add {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-family: 'Pretendard', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.2s;
+  }
+  .btn-add:hover { opacity: 0.85; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 20px rgba(26,23,20,0.12); }
+  .card-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    cursor: pointer;
+    gap: 12px;
+  }
+  .card-title-area { flex: 1; min-width: 0; }
+  .card-name {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .card-meta {
+    font-size: 12px;
+    color: var(--ink3);
+    font-family: 'DM Mono', monospace;
+  }
+  .score-badge {
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .score-badge.fail { background: var(--fail); }
+  .score-badge.pass { background: var(--pass); }
+  .rank-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink3);
+    margin-right: 4px;
+  }
+
+  /* ── EXPAND BODY ── */
+  .card-body { padding: 0 16px 14px; border-top: 1px solid var(--border); }
+  .card-body.hidden { display: none; }
+
+  /* ── PROPERTY TAGS ── */
+  .prop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+  .tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 12px;
+    color: var(--ink2);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tag.pass-tag { background: #E8F5EE; border-color: #A8D5BC; color: var(--pass); }
+  .tag.fail-tag { background: #FAEAEA; border-color: #E8B4B4; color: var(--fail); }
+
+  /* ── SCORE BAR ── */
+  .score-section { margin: 10px 0; }
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .score-label { font-size: 12px; color: var(--ink2); width: 90px; flex-shrink: 0; }
+  .score-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+  .score-val { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink3); width: 24px; text-align: right; }
+
+  /* ── CARD ACTIONS ── */
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-sm {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink2);
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-family: 'Pretendard', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-sm:hover { background: var(--surface2); color: var(--ink); }
+  .btn-sm.danger:hover { background: #FAEAEA; color: var(--fail); border-color: #E8B4B4; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--ink3);
+  }
+  .empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* ── RANKING PAGE ── */
+  .rank-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow);
+  }
+  .rank-num-big {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink3);
+    width: 32px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .rank-num-big.top1 { color: #C4622D; font-size: 26px; }
+  .rank-num-big.top2 { color: #888; }
+  .rank-num-big.top3 { color: #A07850; }
+  .rank-info { flex: 1; min-width: 0; }
+  .rank-name { font-weight: 600; font-size: 15px; margin-bottom: 2px; font-family: 'Noto Serif KR', serif; }
+  .rank-sub { font-size: 12px; color: var(--ink3); font-family: 'DM Mono', monospace; }
+  .rank-score-big {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .rank-card.fail-card { opacity: 0.55; border-style: dashed; }
+  .fail-label {
+    font-size: 11px;
+    background: var(--fail);
+    color: white;
+    border-radius: 5px;
+    padding: 2px 7px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* ── SETTINGS PAGE ── */
+  .settings-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .settings-section h3 {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .weight-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .weight-label { font-size: 13px; color: var(--ink2); flex: 1; }
+  .weight-input {
+    width: 60px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    text-align: center;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .weight-pct { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink3); width: 32px; text-align: right; }
+  .knockout-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .knockout-row:last-child { border-bottom: none; }
+  .knockout-label { font-size: 13px; color: var(--ink2); flex: 1; }
+  .knockout-input {
+    width: 80px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    text-align: center;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .knockout-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink2);
+    cursor: pointer;
+  }
+  .btn-save-settings {
+    width: 100%;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    font-family: 'Pretendard', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-top: 4px;
+  }
+  .btn-save-settings:hover { opacity: 0.85; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,23,20,0.6);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px 20px 40px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 18px;
+  }
+  .modal-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    color: var(--ink);
+  }
+  .field-group { margin-bottom: 14px; }
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink2);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field-input, .field-select, .field-textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: 'Pretendard', sans-serif;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--ink);
+    transition: border-color 0.15s;
+  }
+  .field-input:focus, .field-select:focus, .field-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .field-textarea { min-height: 70px; resize: vertical; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field-group { flex: 1; }
+
+  .score-field-group { margin-bottom: 10px; }
+  .score-field-label { font-size: 13px; color: var(--ink2); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .score-field-label span { font-family: 'DM Mono', monospace; color: var(--accent); }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    cursor: pointer;
+  }
+  .checkbox-field input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .checkbox-field label { font-size: 14px; color: var(--ink); cursor: pointer; }
+
+  .modal-section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+  .modal-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-cancel {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink2);
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 14px;
+    font-family: 'Pretendard', sans-serif;
+    cursor: pointer;
+  }
+  .btn-submit {
+    flex: 2;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 14px;
+    font-family: 'Pretendard', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-submit:hover { opacity: 0.85; }
+
+  /* ── DRIVE MODAL ── */
+  .drive-field { margin-bottom: 14px; }
+  .drive-hint { font-size: 12px; color: var(--ink3); margin-top: 5px; line-height: 1.5; }
+  .drive-link { color: var(--accent); text-decoration: none; }
+
+  /* ── NOTICE ── */
+  .notice {
+    background: #FFF8F0;
+    border: 1px solid var(--accent2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--warn);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  .memo-text {
+    font-size: 13px;
+    color: var(--ink2);
+    line-height: 1.6;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    white-space: pre-wrap;
+  }
+
+  .naver-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--accent);
+    font-size: 12px;
+    text-decoration: none;
+    border: 1px solid var(--accent2);
+    border-radius: 6px;
+    padding: 3px 9px;
+    margin-top: 6px;
+  }
+  .naver-link:hover { background: #FFF0E6; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">임장<span>노트</span></div>
+  <div class="header-actions">
+    <div class="sync-status" id="syncStatus">로그인 필요</div>
+    <button class="sync-btn" id="authBtn" onclick="handleAuthBtn()">Google 로그인</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('regions')">지역</div>
+  <div class="tab" onclick="switchTab('properties')">매물</div>
+  <div class="tab" onclick="switchTab('ranking')">순위</div>
+  <div class="tab" onclick="switchTab('settings')">설정</div>
+</div>
+
+<main id="mainContent"></main>
+
+<!-- ── MODALS ── -->
+<div class="modal-overlay hidden" id="regionModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="regionModalTitle">지역 추가</div>
+    <div class="field-group">
+      <label class="field-label">지역명 *</label>
+      <input class="field-input" id="r_name" placeholder="예: 마포구 망원동">
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">방문일</label>
+        <input class="field-input" id="r_date" type="date">
+      </div>
+      <div class="field-group">
+        <label class="field-label">지하철역</label>
+        <input class="field-input" id="r_station" placeholder="예: 망원역">
+      </div>
+    </div>
+    <hr class="modal-section-divider">
+    <div class="modal-section-title">지역 평가 (점수)</div>
+    <div id="regionScoreFields"></div>
+    <div class="field-group">
+      <label class="field-label">메모</label>
+      <textarea class="field-textarea" id="r_memo" placeholder="전반적인 인상, 특이사항..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('regionModal')">취소</button>
+      <button class="btn-submit" onclick="saveRegion()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="propertyModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="propertyModalTitle">매물 추가</div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">지역 *</label>
+        <select class="field-select" id="p_region"></select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">건물명</label>
+        <input class="field-input" id="p_name" placeholder="예: ○○빌라 302호">
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">주소</label>
+      <input class="field-input" id="p_address" placeholder="도로명 주소">
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">전세금 (만원) *</label>
+        <input class="field-input" id="p_price" type="number" placeholder="25000">
+      </div>
+      <div class="field-group">
+        <label class="field-label">평수 (평) *</label>
+        <input class="field-input" id="p_area" type="number" placeholder="10">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">층수</label>
+        <input class="field-input" id="p_floor" placeholder="예: 3층/5층">
+      </div>
+      <div class="field-group">
+        <label class="field-label">입주가능일</label>
+        <input class="field-input" id="p_movein" type="date">
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">네이버부동산 링크</label>
+      <input class="field-input" id="p_link" placeholder="https://...">
+    </div>
+    <hr class="modal-section-divider">
+    <div class="modal-section-title">필수 조건 (과락)</div>
+    <div class="checkbox-field">
+      <input type="checkbox" id="p_insurance"><label for="p_insurance">보증보험 가입 가능</label>
+    </div>
+    <div class="checkbox-field">
+      <input type="checkbox" id="p_parking"><label for="p_parking">주차 가능</label>
+    </div>
+    <div class="checkbox-field">
+      <input type="checkbox" id="p_elevator"><label for="p_elevator">엘리베이터 있음</label>
+    </div>
+    <hr class="modal-section-divider">
+    <div class="modal-section-title">매물 평가 (점수)</div>
+    <div id="propertyScoreFields"></div>
+    <div class="field-group">
+      <label class="field-label">메모</label>
+      <textarea class="field-textarea" id="p_memo" placeholder="집 상태, 집주인 인상, 특이사항..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('propertyModal')">취소</button>
+      <button class="btn-submit" onclick="saveProperty()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="driveModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Google Drive 설정</div>
+    <div class="notice">
+      Google Cloud Console에서 발급받은 <b>Client ID</b>를 입력하면 Google 로그인이 활성화됩니다.
+    </div>
+    <div class="drive-field">
+      <label class="field-label">Google OAuth Client ID</label>
+      <input class="field-input" id="clientIdInput" placeholder="xxxx.apps.googleusercontent.com">
+      <div class="drive-hint">Client ID는 이 기기에만 저장되며 외부로 전송되지 않습니다.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('driveModal')">닫기</button>
+      <button class="btn-submit" onclick="saveClientId()">저장 후 로그인</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="syncModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">☁ Drive 동기화</div>
+    <div id="syncUserInfo" style="font-size:13px;color:var(--ink2);margin-bottom:14px;"></div>
+    <div class="notice" id="syncFolderNotice" style="display:none">
+      처음 저장 시 Drive에 <b>임장노트</b> 폴더가 자동 생성됩니다.<br>
+      아내분과 이 폴더를 공유하면 함께 사용할 수 있어요.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('syncModal')">닫기</button>
+      <button class="btn-submit" onclick="syncFromDrive()" style="background:var(--ink)">불러오기</button>
+    </div>
+    <div style="margin-top:10px;">
+      <button class="btn-save-settings" onclick="syncToDrive()">Drive에 저장</button>
+    </div>
+    <div style="margin-top:12px;text-align:center;">
+      <button class="btn-sm danger" onclick="signOut()" style="width:100%">로그아웃</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let state = {
+  regions: [],
+  properties: [],
+  settings: {
+    regionWeights: {
+      '교통 편의성': 30,
+      '생활 인프라': 25,
+      '분위기/환경': 20,
+      '발전 가능성': 15,
+      '소음/청결': 10,
+    },
+    propertyWeights: {
+      '출퇴근 시간': 25,
+      '햇빛/향': 15,
+      '층수 만족도': 10,
+      '관리비 수준': 15,
+      '주변 소음': 15,
+      '내부 상태': 15,
+      '집주인 인상': 5,
+    },
+    knockouts: {
+      maxPrice: 30000,
+      minArea: 8,
+      insurance: true,
+      parking: false,
+      elevator: false,
+    }
+  },
+  driveFileId: '',
+};
+
+let editingId = null;
+let currentTab = 'regions';
+
+// ── INIT ──
+function init() {
+  const saved = localStorage.getItem('imjang_data');
+  if (saved) {
+    try { state = JSON.parse(saved); } catch(e) {}
+  }
+  const driveId = localStorage.getItem('imjang_drive_id');
+  if (driveId) state.driveFileId = driveId;
+  render();
+}
+
+function persist() {
+  localStorage.setItem('imjang_data', JSON.stringify(state));
+  if (state.driveFileId) localStorage.setItem('imjang_drive_id', state.driveFileId);
+}
+
+// ── TAB ──
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', ['regions','properties','ranking','settings'][i] === tab);
+  });
+  render();
+}
+
+// ── RENDER ──
+function render() {
+  const main = document.getElementById('mainContent');
+  if (currentTab === 'regions') main.innerHTML = renderRegions();
+  else if (currentTab === 'properties') main.innerHTML = renderProperties();
+  else if (currentTab === 'ranking') main.innerHTML = renderRanking();
+  else if (currentTab === 'settings') main.innerHTML = renderSettings();
+}
+
+// ── REGION SCORE ──
+function calcRegionScore(region) {
+  const w = state.settings.regionWeights;
+  const total = Object.values(w).reduce((a,b)=>a+b,0);
+  let score = 0;
+  for (const [k,wt] of Object.entries(w)) {
+    score += ((region.scores?.[k] ?? 5) / 10) * wt;
+  }
+  return total > 0 ? Math.round(score / total * 100) : 0;
+}
+
+// ── PROPERTY SCORE & KNOCKOUT ──
+function checkKnockouts(p) {
+  const ko = state.settings.knockouts;
+  const fails = [];
+  if (ko.insurance && !p.insurance) fails.push('보증보험');
+  if (ko.parking && !p.parking) fails.push('주차');
+  if (ko.elevator && !p.elevator) fails.push('엘리베이터');
+  if (ko.maxPrice && p.price > ko.maxPrice) fails.push(`예산초과(${(p.price/10000).toFixed(1)}억)`);
+  if (ko.minArea && p.area < ko.minArea) fails.push(`평수부족(${p.area}평)`);
+  return fails;
+}
+
+function calcPropertyScore(p) {
+  const w = state.settings.propertyWeights;
+  const total = Object.values(w).reduce((a,b)=>a+b,0);
+  let score = 0;
+  for (const [k,wt] of Object.entries(w)) {
+    score += ((p.scores?.[k] ?? 5) / 10) * wt;
+  }
+  return total > 0 ? Math.round(score / total * 100) : 0;
+}
+
+// ── RENDER REGIONS ──
+function renderRegions() {
+  const sorted = [...state.regions].sort((a,b) => calcRegionScore(b) - calcRegionScore(a));
+  let html = `<div class="section-header">
+    <div class="section-title">지역 목록</div>
+    <button class="btn-add" onclick="openRegionModal()">+ 지역 추가</button>
+  </div>`;
+  if (!sorted.length) {
+    return html + `<div class="empty-state"><div class="icon">🏘️</div><p>아직 등록된 지역이 없어요.<br>임장 다녀온 지역을 추가해보세요!</p></div>`;
+  }
+  sorted.forEach((r, idx) => {
+    const score = calcRegionScore(r);
+    const props = state.properties.filter(p=>p.regionId===r.id);
+    const w = state.settings.regionWeights;
+    let scoreRows = Object.entries(w).map(([k,wt]) => {
+      const v = r.scores?.[k] ?? 5;
+      return `<div class="score-row">
+        <div class="score-label">${k}</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${v*10}%"></div></div>
+        <div class="score-val">${v}</div>
+      </div>`;
+    }).join('');
+    html += `<div class="card">
+      <div class="card-header" onclick="toggleCard('rc_${r.id}')">
+        <div class="card-title-area">
+          <div class="card-name"><span class="rank-num">${idx+1}위</span>${r.name}</div>
+          <div class="card-meta">${r.date||''} ${r.station ? '· '+r.station : ''} · 매물 ${props.length}건</div>
+        </div>
+        <div class="score-badge ${score>=70?'pass':score>=50?'':'fail'}">${score}점</div>
+      </div>
+      <div class="card-body hidden" id="rc_${r.id}">
+        <div class="score-section" style="margin-top:12px">${scoreRows}</div>
+        ${r.memo ? `<div class="memo-text">${escHtml(r.memo)}</div>` : ''}
+        <div class="card-actions">
+          <button class="btn-sm" onclick="openPropertyModalForRegion('${r.id}')">+ 매물 추가</button>
+          <button class="btn-sm" onclick="openRegionModal('${r.id}')">수정</button>
+          <button class="btn-sm danger" onclick="deleteRegion('${r.id}')">삭제</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+// ── RENDER PROPERTIES ──
+function renderProperties() {
+  const sorted = [...state.properties].sort((a,b) => {
+    const koA = checkKnockouts(a).length, koB = checkKnockouts(b).length;
+    if (koA && !koB) return 1;
+    if (!koA && koB) return -1;
+    return calcPropertyScore(b) - calcPropertyScore(a);
+  });
+  let html = `<div class="section-header">
+    <div class="section-title">매물 목록</div>
+    <button class="btn-add" onclick="openPropertyModal()">+ 매물 추가</button>
+  </div>`;
+  if (!sorted.length) {
+    return html + `<div class="empty-state"><div class="icon">🏠</div><p>아직 등록된 매물이 없어요.<br>임장에서 본 매물을 기록해보세요!</p></div>`;
+  }
+  let rank = 1;
+  sorted.forEach(p => {
+    const fails = checkKnockouts(p);
+    const isFail = fails.length > 0;
+    const score = calcPropertyScore(p);
+    const region = state.regions.find(r=>r.id===p.regionId);
+    const w = state.settings.propertyWeights;
+    let scoreRows = Object.entries(w).map(([k,wt]) => {
+      const v = p.scores?.[k] ?? 5;
+      return `<div class="score-row">
+        <div class="score-label">${k}</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${v*10}%"></div></div>
+        <div class="score-val">${v}</div>
+      </div>`;
+    }).join('');
+
+    let tags = `<div class="prop-tags">`;
+    tags += `<span class="tag">${p.area||'?'}평</span>`;
+    tags += `<span class="tag">${p.floor||'?층'}</span>`;
+    tags += `<span class="tag">${p.price ? (p.price/10000>=1 ? (p.price/10000).toFixed(1)+'억' : p.price+'만') : '금액미입력'}</span>`;
+    tags += `<span class="tag ${p.insurance?'pass-tag':'fail-tag'}">${p.insurance?'✓':'✗'} 보증보험</span>`;
+    tags += `<span class="tag ${p.parking?'pass-tag':'fail-tag'}">${p.parking?'✓':'✗'} 주차</span>`;
+    tags += `<span class="tag ${p.elevator?'pass-tag':'fail-tag'}">${p.elevator?'✓':'✗'} 엘리베이터</span>`;
+    tags += `</div>`;
+
+    const rankDisp = isFail ? '<span style="color:var(--fail)">탈락</span>' : `${rank++}위`;
+    html += `<div class="card">
+      <div class="card-header" onclick="toggleCard('pc_${p.id}')">
+        <div class="card-title-area">
+          <div class="card-name"><span class="rank-num">${rankDisp}</span>${p.name||'이름없음'}</div>
+          <div class="card-meta">${region?.name||'지역미설정'} ${p.movein ? '· '+p.movein : ''}</div>
+        </div>
+        <div class="score-badge ${isFail?'fail':score>=70?'pass':''}">${isFail?'과락':score+'점'}</div>
+      </div>
+      <div class="card-body hidden" id="pc_${p.id}">
+        ${isFail?`<div class="notice" style="margin-top:12px">과락 항목: ${fails.join(', ')}</div>`:''}
+        ${tags}
+        ${p.address ? `<div style="font-size:12px;color:var(--ink3);margin-bottom:4px">📍 ${escHtml(p.address)}</div>`:''}
+        ${p.link ? `<a href="${escHtml(p.link)}" target="_blank" class="naver-link">🔗 네이버부동산 보기</a>`:''}
+        <div class="score-section" style="margin-top:12px">${scoreRows}</div>
+        ${p.memo ? `<div class="memo-text">${escHtml(p.memo)}</div>` : ''}
+        <div class="card-actions">
+          <button class="btn-sm" onclick="openPropertyModal('${p.id}')">수정</button>
+          <button class="btn-sm danger" onclick="deleteProperty('${p.id}')">삭제</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+// ── RENDER RANKING ──
+function renderRanking() {
+  let html = `<div class="section-header"><div class="section-title">종합 순위</div></div>`;
+
+  // 지역 순위
+  html += `<div style="font-family:'Noto Serif KR',serif;font-size:14px;font-weight:600;margin-bottom:10px;color:var(--ink2)">— 지역 순위</div>`;
+  const rSorted = [...state.regions].sort((a,b)=>calcRegionScore(b)-calcRegionScore(a));
+  if (!rSorted.length) {
+    html += `<div style="color:var(--ink3);font-size:13px;margin-bottom:16px">등록된 지역 없음</div>`;
+  } else {
+    rSorted.forEach((r,i) => {
+      const score = calcRegionScore(r);
+      const cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
+      html += `<div class="rank-card">
+        <div class="rank-num-big ${cls}">${i+1}</div>
+        <div class="rank-info">
+          <div class="rank-name">${escHtml(r.name)}</div>
+          <div class="rank-sub">${r.station||''} · 매물 ${state.properties.filter(p=>p.regionId===r.id).length}건</div>
+        </div>
+        <div class="rank-score-big">${score}</div>
+      </div>`;
+    });
+  }
+
+  // 매물 순위
+  html += `<div style="font-family:'Noto Serif KR',serif;font-size:14px;font-weight:600;margin:18px 0 10px;color:var(--ink2)">— 매물 순위</div>`;
+  const passed = state.properties.filter(p=>checkKnockouts(p).length===0).sort((a,b)=>calcPropertyScore(b)-calcPropertyScore(a));
+  const failed = state.properties.filter(p=>checkKnockouts(p).length>0);
+  if (!state.properties.length) {
+    html += `<div style="color:var(--ink3);font-size:13px">등록된 매물 없음</div>`;
+  } else {
+    passed.forEach((p,i) => {
+      const score = calcPropertyScore(p);
+      const region = state.regions.find(r=>r.id===p.regionId);
+      const cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
+      html += `<div class="rank-card">
+        <div class="rank-num-big ${cls}">${i+1}</div>
+        <div class="rank-info">
+          <div class="rank-name">${escHtml(p.name||'이름없음')}</div>
+          <div class="rank-sub">${region?.name||''} · ${p.area||'?'}평 ${p.price?(p.price/10000>=1?(p.price/10000).toFixed(1)+'억':p.price+'만'):''}</div>
+        </div>
+        <div class="rank-score-big">${score}</div>
+      </div>`;
+    });
+    failed.forEach(p => {
+      const region = state.regions.find(r=>r.id===p.regionId);
+      const fails = checkKnockouts(p);
+      html += `<div class="rank-card fail-card">
+        <div class="rank-num-big" style="color:var(--fail)">✗</div>
+        <div class="rank-info">
+          <div class="rank-name">${escHtml(p.name||'이름없음')}<span class="fail-label">탈락</span></div>
+          <div class="rank-sub">${region?.name||''} · 과락: ${fails.join(', ')}</div>
+        </div>
+        <div class="rank-score-big" style="color:var(--fail)">—</div>
+      </div>`;
+    });
+  }
+  return html;
+}
+
+// ── RENDER SETTINGS ──
+function renderSettings() {
+  let html = `<div class="section-header"><div class="section-title">설정</div></div>`;
+
+  // 지역 가중치
+  const rw = state.settings.regionWeights;
+  const rwTotal = Object.values(rw).reduce((a,b)=>a+b,0);
+  html += `<div class="settings-section"><h3>지역 평가 가중치</h3>`;
+  for (const [k,v] of Object.entries(rw)) {
+    html += `<div class="weight-row">
+      <div class="weight-label">${k}</div>
+      <input class="weight-input" type="number" min="0" max="100" value="${v}" onchange="updateWeight('region','${k}',this.value)">
+      <div class="weight-pct">${rwTotal>0?Math.round(v/rwTotal*100):0}%</div>
+    </div>`;
+  }
+  html += `<div style="font-size:12px;color:var(--ink3);margin-top:4px">합계: ${rwTotal} (권장: 100)</div></div>`;
+
+  // 매물 가중치
+  const pw = state.settings.propertyWeights;
+  const pwTotal = Object.values(pw).reduce((a,b)=>a+b,0);
+  html += `<div class="settings-section"><h3>매물 평가 가중치</h3>`;
+  for (const [k,v] of Object.entries(pw)) {
+    html += `<div class="weight-row">
+      <div class="weight-label">${k}</div>
+      <input class="weight-input" type="number" min="0" max="100" value="${v}" onchange="updateWeight('property','${k}',this.value)">
+      <div class="weight-pct">${pwTotal>0?Math.round(v/pwTotal*100):0}%</div>
+    </div>`;
+  }
+  html += `<div style="font-size:12px;color:var(--ink3);margin-top:4px">합계: ${pwTotal} (권장: 100)</div></div>`;
+
+  // 과락 설정
+  const ko = state.settings.knockouts;
+  html += `<div class="settings-section"><h3>과락 기준</h3>
+    <div class="knockout-row">
+      <div class="knockout-label">전세금 상한 (만원)</div>
+      <input class="knockout-input" type="number" value="${ko.maxPrice||''}" placeholder="30000" onchange="updateKnockout('maxPrice',this.value)">
+    </div>
+    <div class="knockout-row">
+      <div class="knockout-label">최소 평수 (평)</div>
+      <input class="knockout-input" type="number" value="${ko.minArea||''}" placeholder="8" onchange="updateKnockout('minArea',this.value)">
+    </div>
+    <div class="knockout-row">
+      <label class="knockout-toggle"><input type="checkbox" ${ko.insurance?'checked':''} onchange="updateKnockout('insurance',this.checked)"> 보증보험 필수</label>
+    </div>
+    <div class="knockout-row">
+      <label class="knockout-toggle"><input type="checkbox" ${ko.parking?'checked':''} onchange="updateKnockout('parking',this.checked)"> 주차 필수</label>
+    </div>
+    <div class="knockout-row">
+      <label class="knockout-toggle"><input type="checkbox" ${ko.elevator?'checked':''} onchange="updateKnockout('elevator',this.checked)"> 엘리베이터 필수</label>
+    </div>
+  </div>`;
+
+  html += `<button class="btn-save-settings" onclick="alert('설정이 자동 저장되었습니다!')">저장 완료 확인</button>`;
+  return html;
+}
+
+// ── TOGGLE CARD ──
+function toggleCard(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('hidden');
+}
+
+// ── REGION MODAL ──
+function openRegionModal(id) {
+  editingId = id || null;
+  const region = id ? state.regions.find(r=>r.id===id) : null;
+  document.getElementById('regionModalTitle').textContent = id ? '지역 수정' : '지역 추가';
+  document.getElementById('r_name').value = region?.name || '';
+  document.getElementById('r_date').value = region?.date || '';
+  document.getElementById('r_station').value = region?.station || '';
+  document.getElementById('r_memo').value = region?.memo || '';
+
+  const w = state.settings.regionWeights;
+  let html = '';
+  for (const [k] of Object.entries(w)) {
+    const v = region?.scores?.[k] ?? 5;
+    html += `<div class="score-field-group">
+      <div class="score-field-label">${k} <span id="rv_${k.replace(/\//g,'_')}">${v}</span></div>
+      <input type="range" min="1" max="10" value="${v}" oninput="document.getElementById('rv_${k.replace(/\//g,'_')}').textContent=this.value" data-key="${k}">
+    </div>`;
+  }
+  document.getElementById('regionScoreFields').innerHTML = html;
+  document.getElementById('regionModal').classList.remove('hidden');
+}
+
+function saveRegion() {
+  const name = document.getElementById('r_name').value.trim();
+  if (!name) { alert('지역명을 입력해주세요.'); return; }
+  const scores = {};
+  document.querySelectorAll('#regionScoreFields input[type=range]').forEach(el => {
+    scores[el.dataset.key] = parseInt(el.value);
+  });
+  if (editingId) {
+    const r = state.regions.find(r=>r.id===editingId);
+    Object.assign(r, { name, date: document.getElementById('r_date').value, station: document.getElementById('r_station').value, memo: document.getElementById('r_memo').value, scores });
+  } else {
+    state.regions.push({ id: uid(), name, date: document.getElementById('r_date').value, station: document.getElementById('r_station').value, memo: document.getElementById('r_memo').value, scores });
+  }
+  persist(); closeModal('regionModal'); render();
+}
+
+function deleteRegion(id) {
+  if (!confirm('지역을 삭제하면 연결된 매물도 함께 삭제됩니다. 계속할까요?')) return;
+  state.regions = state.regions.filter(r=>r.id!==id);
+  state.properties = state.properties.filter(p=>p.regionId!==id);
+  persist(); render();
+}
+
+// ── PROPERTY MODAL ──
+function openPropertyModal(id) {
+  editingId = id || null;
+  const p = id ? state.properties.find(x=>x.id===id) : null;
+  document.getElementById('propertyModalTitle').textContent = id ? '매물 수정' : '매물 추가';
+
+  const sel = document.getElementById('p_region');
+  sel.innerHTML = state.regions.map(r=>`<option value="${r.id}" ${p?.regionId===r.id?'selected':''}>${escHtml(r.name)}</option>`).join('');
+  if (!state.regions.length) sel.innerHTML = '<option value="">지역을 먼저 추가하세요</option>';
+
+  document.getElementById('p_name').value = p?.name || '';
+  document.getElementById('p_address').value = p?.address || '';
+  document.getElementById('p_price').value = p?.price || '';
+  document.getElementById('p_area').value = p?.area || '';
+  document.getElementById('p_floor').value = p?.floor || '';
+  document.getElementById('p_movein').value = p?.movein || '';
+  document.getElementById('p_link').value = p?.link || '';
+  document.getElementById('p_insurance').checked = p?.insurance || false;
+  document.getElementById('p_parking').checked = p?.parking || false;
+  document.getElementById('p_elevator').checked = p?.elevator || false;
+  document.getElementById('p_memo').value = p?.memo || '';
+
+  const w = state.settings.propertyWeights;
+  let html = '';
+  for (const [k] of Object.entries(w)) {
+    const v = p?.scores?.[k] ?? 5;
+    html += `<div class="score-field-group">
+      <div class="score-field-label">${k} <span id="pv_${k.replace(/[/ ]/g,'_')}">${v}</span></div>
+      <input type="range" min="1" max="10" value="${v}" oninput="document.getElementById('pv_${k.replace(/[/ ]/g,'_')}').textContent=this.value" data-key="${k}">
+    </div>`;
+  }
+  document.getElementById('propertyScoreFields').innerHTML = html;
+  document.getElementById('propertyModal').classList.remove('hidden');
+}
+
+function openPropertyModalForRegion(regionId) {
+  openPropertyModal();
+  setTimeout(() => {
+    const sel = document.getElementById('p_region');
+    if (sel) sel.value = regionId;
+  }, 50);
+}
+
+function saveProperty() {
+  const regionId = document.getElementById('p_region').value;
+  if (!regionId) { alert('지역을 선택해주세요.'); return; }
+  const price = parseFloat(document.getElementById('p_price').value) || 0;
+  const area = parseFloat(document.getElementById('p_area').value) || 0;
+  const scores = {};
+  document.querySelectorAll('#propertyScoreFields input[type=range]').forEach(el => {
+    scores[el.dataset.key] = parseInt(el.value);
+  });
+  const data = {
+    regionId, name: document.getElementById('p_name').value.trim(),
+    address: document.getElementById('p_address').value.trim(),
+    price, area, floor: document.getElementById('p_floor').value.trim(),
+    movein: document.getElementById('p_movein').value,
+    link: document.getElementById('p_link').value.trim(),
+    insurance: document.getElementById('p_insurance').checked,
+    parking: document.getElementById('p_parking').checked,
+    elevator: document.getElementById('p_elevator').checked,
+    memo: document.getElementById('p_memo').value.trim(),
+    scores,
+  };
+  if (editingId) {
+    const idx = state.properties.findIndex(x=>x.id===editingId);
+    state.properties[idx] = { ...state.properties[idx], ...data };
+  } else {
+    state.properties.push({ id: uid(), ...data });
+  }
+  persist(); closeModal('propertyModal'); render();
+}
+
+function deleteProperty(id) {
+  if (!confirm('매물을 삭제할까요?')) return;
+  state.properties = state.properties.filter(p=>p.id!==id);
+  persist(); render();
+}
+
+// ── SETTINGS UPDATES ──
+function updateWeight(type, key, val) {
+  const v = Math.max(0, parseInt(val)||0);
+  if (type==='region') state.settings.regionWeights[key] = v;
+  else state.settings.propertyWeights[key] = v;
+  persist();
+  // re-render just settings to update % display
+  if (currentTab==='settings') render();
+}
+function updateKnockout(key, val) {
+  if (typeof val === 'boolean') state.settings.knockouts[key] = val;
+  else state.settings.knockouts[key] = parseFloat(val)||0;
+  persist();
+}
+
+// ── GOOGLE AUTH & DRIVE ──
+const DRIVE_FOLDER_NAME = '임장노트';
+const DATA_FILE_NAME = '임장노트_데이터.json';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+let accessToken = null;
+let tokenClient = null;
+let driveFileId = localStorage.getItem('imjang_drive_file_id') || null;
+let driveFolderId = localStorage.getItem('imjang_drive_folder_id') || null;
+
+function getClientId() {
+  return localStorage.getItem('imjang_client_id') || '';
+}
+
+function initGoogleAuth() {
+  const clientId = getClientId();
+  if (!clientId || !window.google?.accounts?.oauth2) return;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: DRIVE_SCOPE,
+    callback: async (resp) => {
+      if (resp.error) { alert('로그인 실패: ' + resp.error); return; }
+      accessToken = resp.access_token;
+      // 사용자 정보 가져오기
+      try {
+        const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + accessToken }
+        });
+        const u = await r.json();
+        localStorage.setItem('imjang_user_name', u.name || u.email || '');
+        updateAuthUI(u.name || u.email || '로그인됨');
+        closeModal('driveModal');
+        openSyncModal();
+      } catch(e) {
+        updateAuthUI('로그인됨');
+      }
+    }
+  });
+}
+
+function handleAuthBtn() {
+  if (accessToken) {
+    openSyncModal();
+  } else {
+    const clientId = getClientId();
+    if (!clientId) {
+      openDriveModal(); // Client ID 입력 모달
+    } else {
+      if (!tokenClient) initGoogleAuth();
+      tokenClient?.requestAccessToken();
+    }
+  }
+}
+
+function saveClientId() {
+  const id = document.getElementById('clientIdInput').value.trim();
+  if (!id || !id.includes('.apps.googleusercontent.com')) {
+    alert('올바른 Client ID 형식이 아닙니다.\n예: 12345-abc.apps.googleusercontent.com');
+    return;
+  }
+  localStorage.setItem('imjang_client_id', id);
+  initGoogleAuth();
+  closeModal('driveModal');
+  tokenClient?.requestAccessToken();
+}
+
+function openDriveModal() {
+  document.getElementById('clientIdInput').value = getClientId();
+  document.getElementById('driveModal').classList.remove('hidden');
+}
+
+function openSyncModal() {
+  const name = localStorage.getItem('imjang_user_name') || '';
+  document.getElementById('syncUserInfo').textContent = name ? `✓ ${name} 으로 로그인됨` : '';
+  document.getElementById('syncFolderNotice').style.display = driveFileId ? 'none' : '';
+  document.getElementById('syncModal').classList.remove('hidden');
+}
+
+function signOut() {
+  accessToken = null;
+  tokenClient = null;
+  localStorage.removeItem('imjang_user_name');
+  updateAuthUI('로그인 필요');
+  closeModal('syncModal');
+  // Google 세션도 revoke
+  if (window.google?.accounts?.oauth2) {
+    google.accounts.oauth2.revoke(accessToken || '', () => {});
+  }
+}
+
+function updateAuthUI(label) {
+  document.getElementById('syncStatus').textContent = label;
+  document.getElementById('authBtn').textContent = accessToken ? '☁ 동기화' : 'Google 로그인';
+}
+
+// Drive 폴더 찾기 또는 생성
+async function getOrCreateFolder() {
+  if (driveFolderId) return driveFolderId;
+  // 기존 폴더 검색
+  const search = await driveAPI(
+    `files?q=name='${DRIVE_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false&fields=files(id,name)`
+  );
+  if (search.files?.length) {
+    driveFolderId = search.files[0].id;
+    localStorage.setItem('imjang_drive_folder_id', driveFolderId);
+    return driveFolderId;
+  }
+  // 없으면 생성
+  const res = await driveAPI('files', 'POST', {
+    name: DRIVE_FOLDER_NAME,
+    mimeType: 'application/vnd.google-apps.folder'
+  });
+  driveFolderId = res.id;
+  localStorage.setItem('imjang_drive_folder_id', driveFolderId);
+  return driveFolderId;
+}
+
+// Drive에 저장
+async function syncToDrive() {
+  if (!accessToken) { alert('먼저 Google 로그인해주세요.'); return; }
+  try {
+    updateSyncStatus('저장 중...');
+    const folderId = await getOrCreateFolder();
+    const content = JSON.stringify({ ...state, driveFileId: undefined }, null, 2);
+
+    if (driveFileId) {
+      // 기존 파일 업데이트
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+        body: content
+      });
+    } else {
+      // 신규 파일 생성 (multipart)
+      const boundary = 'imjang_boundary';
+      const meta = JSON.stringify({ name: DATA_FILE_NAME, parents: [folderId] });
+      const body = `--${boundary}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + accessToken,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body
+      });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message);
+      driveFileId = json.id;
+      localStorage.setItem('imjang_drive_file_id', driveFileId);
+    }
+    updateSyncStatus('저장완료 ✓');
+    closeModal('syncModal');
+    alert(`Drive에 저장했습니다!\n\n폴더명: ${DRIVE_FOLDER_NAME}\n\n아내분께 이 폴더를 공유해드리세요 🏠`);
+  } catch(e) {
+    updateSyncStatus('저장 실패');
+    alert('저장 실패: ' + e.message);
+  }
+}
+
+// Drive에서 불러오기
+async function syncFromDrive() {
+  if (!accessToken) { alert('먼저 Google 로그인해주세요.'); return; }
+  try {
+    updateSyncStatus('불러오는 중...');
+    let fileId = driveFileId;
+    if (!fileId) {
+      // 폴더에서 파일 찾기
+      const folderId = await getOrCreateFolder();
+      const search = await driveAPI(
+        `files?q='${folderId}' in parents and name='${DATA_FILE_NAME}' and trashed=false&fields=files(id)`
+      );
+      if (!search.files?.length) {
+        updateSyncStatus('파일 없음');
+        alert('Drive에 저장된 데이터가 없어요.\n먼저 "Drive에 저장"을 눌러주세요.');
+        return;
+      }
+      fileId = search.files[0].id;
+      driveFileId = fileId;
+      localStorage.setItem('imjang_drive_file_id', fileId);
+    }
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    if (!res.ok) throw new Error('파일을 읽을 수 없습니다.');
+    const data = await res.json();
+    state = { ...data };
+    persist();
+    updateSyncStatus('불러옴 ✓');
+    closeModal('syncModal');
+    render();
+    alert('최신 데이터를 불러왔습니다!');
+  } catch(e) {
+    updateSyncStatus('불러오기 실패');
+    alert('불러오기 실패: ' + e.message);
+  }
+}
+
+async function driveAPI(path, method='GET', body=null) {
+  const opts = {
+    method,
+    headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/${path}`, opts);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.message);
+  return json;
+}
+
+function updateSyncStatus(msg) {
+  document.getElementById('syncStatus').textContent = msg;
+}
+
+// Google GIS 로드 완료 후 자동 초기화
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    if (getClientId()) initGoogleAuth();
+    const saved = localStorage.getItem('imjang_user_name');
+    if (saved) updateAuthUI(saved);
+  }, 500);
+});
+
+// ── MODAL ──
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+document.addEventListener('click', e => {
+  ['regionModal','propertyModal','driveModal','syncModal'].forEach(id => {
+    const overlay = document.getElementById(id);
+    if (e.target === overlay) closeModal(id);
+  });
+});
+
+// ── UTIL ──
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>
