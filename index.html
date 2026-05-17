@@ -639,6 +639,7 @@
     <div class="checkbox-field">
       <input type="checkbox" id="p_elevator"><label for="p_elevator">엘리베이터 있음</label>
     </div>
+    <div id="p_customChecks"></div>
     <hr class="modal-section-divider">
     <div class="modal-section-title">매물 평가 (점수)</div>
     <div id="propertyScoreFields"></div>
@@ -784,6 +785,13 @@ function checkKnockouts(p) {
   if (ko.elevator && !p.elevator) fails.push('엘리베이터');
   if (ko.maxPrice && p.price > ko.maxPrice) fails.push(`예산초과(${(p.price/10000).toFixed(1)}억)`);
   if (ko.minArea && p.area < ko.minArea) fails.push(`평수부족(${p.area}평)`);
+  // 커스텀 과락 항목
+  const customKO = state.settings.customKnockouts || [];
+  customKO.forEach(item => {
+    if (item.required && !p.customChecks?.[item.name]) {
+      fails.push(item.name);
+    }
+  });
   return fails;
 }
 
@@ -879,6 +887,12 @@ function renderProperties() {
     tags += `<span class="tag ${p.insurance?'pass-tag':'fail-tag'}">${p.insurance?'✓':'✗'} 보증보험</span>`;
     tags += `<span class="tag ${p.parking?'pass-tag':'fail-tag'}">${p.parking?'✓':'✗'} 주차</span>`;
     tags += `<span class="tag ${p.elevator?'pass-tag':'fail-tag'}">${p.elevator?'✓':'✗'} 엘리베이터</span>`;
+    // 커스텀 과락 항목 태그
+    const customKO = state.settings.customKnockouts || [];
+    customKO.forEach(item => {
+      const ok = p.customChecks?.[item.name];
+      tags += `<span class="tag ${ok?'pass-tag':'fail-tag'}">${ok?'✓':'✗'} ${escHtml(item.name)}</span>`;
+    });
     tags += `</div>`;
 
     const rankDisp = isFail ? '<span style="color:var(--fail)">탈락</span>' : `${rank++}위`;
@@ -971,56 +985,173 @@ function renderRanking() {
 function renderSettings() {
   let html = `<div class="section-header"><div class="section-title">설정</div></div>`;
 
-  // 지역 가중치
+  // ── 지역 평가 항목 + 가중치
   const rw = state.settings.regionWeights;
   const rwTotal = Object.values(rw).reduce((a,b)=>a+b,0);
-  html += `<div class="settings-section"><h3>지역 평가 가중치</h3>`;
+  html += `<div class="settings-section">
+    <h3>지역 평가 항목 · 가중치</h3>`;
   for (const [k,v] of Object.entries(rw)) {
+    const safeKey = encodeURIComponent(k);
     html += `<div class="weight-row">
-      <div class="weight-label">${k}</div>
-      <input class="weight-input" type="number" min="0" max="100" value="${v}" onchange="updateWeight('region','${k}',this.value)">
+      <div class="weight-label">${escHtml(k)}</div>
+      <input class="weight-input" type="number" min="0" max="100" value="${v}"
+        onchange="updateWeight('region','${escHtml(k)}',this.value)">
       <div class="weight-pct">${rwTotal>0?Math.round(v/rwTotal*100):0}%</div>
+      <button class="btn-sm danger" style="padding:3px 8px;font-size:11px"
+        onclick="removeItem('region','${safeKey}')">✕</button>
     </div>`;
   }
-  html += `<div style="font-size:12px;color:var(--ink3);margin-top:4px">합계: ${rwTotal} (권장: 100)</div></div>`;
-
-  // 매물 가중치
-  const pw = state.settings.propertyWeights;
-  const pwTotal = Object.values(pw).reduce((a,b)=>a+b,0);
-  html += `<div class="settings-section"><h3>매물 평가 가중치</h3>`;
-  for (const [k,v] of Object.entries(pw)) {
-    html += `<div class="weight-row">
-      <div class="weight-label">${k}</div>
-      <input class="weight-input" type="number" min="0" max="100" value="${v}" onchange="updateWeight('property','${k}',this.value)">
-      <div class="weight-pct">${pwTotal>0?Math.round(v/pwTotal*100):0}%</div>
-    </div>`;
-  }
-  html += `<div style="font-size:12px;color:var(--ink3);margin-top:4px">합계: ${pwTotal} (권장: 100)</div></div>`;
-
-  // 과락 설정
-  const ko = state.settings.knockouts;
-  html += `<div class="settings-section"><h3>과락 기준</h3>
-    <div class="knockout-row">
-      <div class="knockout-label">전세금 상한 (만원)</div>
-      <input class="knockout-input" type="number" value="${ko.maxPrice||''}" placeholder="30000" onchange="updateKnockout('maxPrice',this.value)">
-    </div>
-    <div class="knockout-row">
-      <div class="knockout-label">최소 평수 (평)</div>
-      <input class="knockout-input" type="number" value="${ko.minArea||''}" placeholder="8" onchange="updateKnockout('minArea',this.value)">
-    </div>
-    <div class="knockout-row">
-      <label class="knockout-toggle"><input type="checkbox" ${ko.insurance?'checked':''} onchange="updateKnockout('insurance',this.checked)"> 보증보험 필수</label>
-    </div>
-    <div class="knockout-row">
-      <label class="knockout-toggle"><input type="checkbox" ${ko.parking?'checked':''} onchange="updateKnockout('parking',this.checked)"> 주차 필수</label>
-    </div>
-    <div class="knockout-row">
-      <label class="knockout-toggle"><input type="checkbox" ${ko.elevator?'checked':''} onchange="updateKnockout('elevator',this.checked)"> 엘리베이터 필수</label>
+  html += `<div style="font-size:12px;color:var(--ink3);margin:6px 0 10px">합계: ${rwTotal} (권장: 100)</div>
+    <div class="weight-row" style="gap:8px">
+      <input class="field-input" id="newRegionItem" placeholder="새 항목명" style="flex:1;padding:7px 10px;font-size:13px">
+      <input class="weight-input" id="newRegionWeight" type="number" min="0" max="100" placeholder="10" style="width:60px">
+      <button class="btn-sm" style="white-space:nowrap" onclick="addItem('region')">+ 추가</button>
     </div>
   </div>`;
 
-  html += `<button class="btn-save-settings" onclick="alert('설정이 자동 저장되었습니다!')">저장 완료 확인</button>`;
+  // ── 매물 평가 항목 + 가중치
+  const pw = state.settings.propertyWeights;
+  const pwTotal = Object.values(pw).reduce((a,b)=>a+b,0);
+  html += `<div class="settings-section">
+    <h3>매물 평가 항목 · 가중치</h3>`;
+  for (const [k,v] of Object.entries(pw)) {
+    const safeKey = encodeURIComponent(k);
+    html += `<div class="weight-row">
+      <div class="weight-label">${escHtml(k)}</div>
+      <input class="weight-input" type="number" min="0" max="100" value="${v}"
+        onchange="updateWeight('property','${escHtml(k)}',this.value)">
+      <div class="weight-pct">${pwTotal>0?Math.round(v/pwTotal*100):0}%</div>
+      <button class="btn-sm danger" style="padding:3px 8px;font-size:11px"
+        onclick="removeItem('property','${safeKey}')">✕</button>
+    </div>`;
+  }
+  html += `<div style="font-size:12px;color:var(--ink3);margin:6px 0 10px">합계: ${pwTotal} (권장: 100)</div>
+    <div class="weight-row" style="gap:8px">
+      <input class="field-input" id="newPropertyItem" placeholder="새 항목명" style="flex:1;padding:7px 10px;font-size:13px">
+      <input class="weight-input" id="newPropertyWeight" type="number" min="0" max="100" placeholder="10" style="width:60px">
+      <button class="btn-sm" style="white-space:nowrap" onclick="addItem('property')">+ 추가</button>
+    </div>
+  </div>`;
+
+  // ── 과락 기준 (수치)
+  const ko = state.settings.knockouts;
+  html += `<div class="settings-section"><h3>과락 기준 — 수치</h3>
+    <div class="knockout-row">
+      <div class="knockout-label">전세금 상한 (만원)</div>
+      <input class="knockout-input" type="number" value="${ko.maxPrice||''}" placeholder="30000"
+        onchange="updateKnockout('maxPrice',this.value)">
+    </div>
+    <div class="knockout-row">
+      <div class="knockout-label">최소 평수 (평)</div>
+      <input class="knockout-input" type="number" value="${ko.minArea||''}" placeholder="8"
+        onchange="updateKnockout('minArea',this.value)">
+    </div>
+  </div>`;
+
+  // ── 과락 기준 (체크박스 — 고정 3개 + 커스텀)
+  const customKO = state.settings.customKnockouts || [];
+  html += `<div class="settings-section"><h3>과락 기준 — 필수 체크 항목</h3>
+    <div class="knockout-row">
+      <label class="knockout-toggle">
+        <input type="checkbox" ${ko.insurance?'checked':''} onchange="updateKnockout('insurance',this.checked)">
+        보증보험 가입 가능 (고정)
+      </label>
+    </div>
+    <div class="knockout-row">
+      <label class="knockout-toggle">
+        <input type="checkbox" ${ko.parking?'checked':''} onchange="updateKnockout('parking',this.checked)">
+        주차 가능 (고정)
+      </label>
+    </div>
+    <div class="knockout-row">
+      <label class="knockout-toggle">
+        <input type="checkbox" ${ko.elevator?'checked':''} onchange="updateKnockout('elevator',this.checked)">
+        엘리베이터 있음 (고정)
+      </label>
+    </div>`;
+
+  // 커스텀 과락 항목
+  customKO.forEach((item, idx) => {
+    html += `<div class="knockout-row">
+      <label class="knockout-toggle" style="flex:1">
+        <input type="checkbox" ${item.required?'checked':''} onchange="updateCustomKO(${idx},this.checked)">
+        ${escHtml(item.name)}
+      </label>
+      <button class="btn-sm danger" style="padding:3px 8px;font-size:11px" onclick="removeCustomKO(${idx})">✕</button>
+    </div>`;
+  });
+
+  html += `<div class="weight-row" style="gap:8px;margin-top:10px">
+      <input class="field-input" id="newKOItem" placeholder="새 필수조건 항목명" style="flex:1;padding:7px 10px;font-size:13px">
+      <button class="btn-sm" style="white-space:nowrap" onclick="addCustomKO()">+ 추가</button>
+    </div>
+    <div class="drive-hint" style="margin-top:6px">커스텀 항목은 매물 등록 시 체크박스로 표시됩니다.</div>
+  </div>`;
+
   return html;
+}
+
+// ── 항목 추가/삭제 ──
+function addItem(type) {
+  const nameEl = document.getElementById(type==='region' ? 'newRegionItem' : 'newPropertyItem');
+  const weightEl = document.getElementById(type==='region' ? 'newRegionWeight' : 'newPropertyWeight');
+  const name = nameEl.value.trim();
+  const weight = Math.max(0, parseInt(weightEl.value)||10);
+
+  if (!name) { alert('항목명을 입력해주세요.'); nameEl.focus(); return; }
+
+  const target = type==='region' ? state.settings.regionWeights : state.settings.propertyWeights;
+  if (Object.keys(target).includes(name)) { alert('이미 존재하는 항목명이에요.'); nameEl.focus(); return; }
+
+  target[name] = weight;
+  persist();
+  render();
+}
+
+function removeItem(type, safeKey) {
+  const name = decodeURIComponent(safeKey);
+  const target = type==='region' ? state.settings.regionWeights : state.settings.propertyWeights;
+  if (!confirm(`"${name}" 항목을 삭제할까요?\n기존 데이터의 이 항목 점수는 제거됩니다.`)) return;
+  delete target[name];
+  // 기존 데이터에서 해당 항목 점수 정리 (오류 방지)
+  if (type==='region') {
+    state.regions.forEach(r => { if (r.scores) delete r.scores[name]; });
+  } else {
+    state.properties.forEach(p => { if (p.scores) delete p.scores[name]; });
+  }
+  persist();
+  render();
+}
+
+// ── 커스텀 과락 항목 ──
+function addCustomKO() {
+  const nameEl = document.getElementById('newKOItem');
+  const name = nameEl.value.trim();
+  if (!name) { alert('항목명을 입력해주세요.'); nameEl.focus(); return; }
+  if (!state.settings.customKnockouts) state.settings.customKnockouts = [];
+  const exists = state.settings.customKnockouts.some(x=>x.name===name);
+  if (exists) { alert('이미 존재하는 항목이에요.'); return; }
+  state.settings.customKnockouts.push({ name, required: true });
+  persist();
+  render();
+}
+
+function removeCustomKO(idx) {
+  const item = state.settings.customKnockouts[idx];
+  if (!confirm(`"${item.name}" 과락 항목을 삭제할까요?`)) return;
+  state.settings.customKnockouts.splice(idx, 1);
+  // 기존 매물 데이터에서 해당 필드 정리
+  state.properties.forEach(p => {
+    if (p.customChecks) delete p.customChecks[item.name];
+  });
+  persist();
+  render();
+}
+
+function updateCustomKO(idx, val) {
+  if (!state.settings.customKnockouts) return;
+  state.settings.customKnockouts[idx].required = val;
+  persist();
 }
 
 // ── TOGGLE CARD ──
@@ -1097,6 +1228,18 @@ function openPropertyModal(id) {
   document.getElementById('p_elevator').checked = p?.elevator || false;
   document.getElementById('p_memo').value = p?.memo || '';
 
+  // 커스텀 과락 체크박스 동적 생성
+  const customKO = state.settings.customKnockouts || [];
+  const customArea = document.getElementById('p_customChecks');
+  if (customArea) {
+    customArea.innerHTML = customKO.map(item => `
+      <div class="checkbox-field">
+        <input type="checkbox" id="pck_${encodeURIComponent(item.name)}"
+          ${p?.customChecks?.[item.name] ? 'checked' : ''}>
+        <label for="pck_${encodeURIComponent(item.name)}">${escHtml(item.name)}</label>
+      </div>`).join('');
+  }
+
   const w = state.settings.propertyWeights;
   let html = '';
   for (const [k] of Object.entries(w)) {
@@ -1139,6 +1282,15 @@ function saveProperty() {
     memo: document.getElementById('p_memo').value.trim(),
     scores,
   };
+  // 커스텀 과락 체크박스 값 수집
+  const customKO = state.settings.customKnockouts || [];
+  if (customKO.length) {
+    data.customChecks = {};
+    customKO.forEach(item => {
+      const el = document.getElementById('pck_' + encodeURIComponent(item.name));
+      data.customChecks[item.name] = el ? el.checked : false;
+    });
+  }
   if (editingId) {
     const idx = state.properties.findIndex(x=>x.id===editingId);
     state.properties[idx] = { ...state.properties[idx], ...data };
@@ -1157,10 +1309,17 @@ function deleteProperty(id) {
 // ── SETTINGS UPDATES ──
 function updateWeight(type, key, val) {
   const v = Math.max(0, parseInt(val)||0);
-  if (type==='region') state.settings.regionWeights[key] = v;
-  else state.settings.propertyWeights[key] = v;
+  // key는 escHtml 처리된 상태로 넘어오므로 원본 키를 찾아 매칭
+  const target = type==='region' ? state.settings.regionWeights : state.settings.propertyWeights;
+  // 직접 매칭 우선, 없으면 unescaped 비교
+  if (key in target) {
+    target[key] = v;
+  } else {
+    // escHtml로 인코딩된 경우 디코딩해서 찾기
+    const decoded = key.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+    if (decoded in target) target[decoded] = v;
+  }
   persist();
-  // re-render just settings to update % display
   if (currentTab==='settings') render();
 }
 function updateKnockout(key, val) {
